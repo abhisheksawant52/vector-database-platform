@@ -1,2 +1,17 @@
+apiVersion: v2
 name: vector-database-platform
+description: Deploy and operate a pgvector, Qdrant, or Weaviate vector store plus the platform admin API
+type: application
 version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - vector-database
+  - pgvector
+  - qdrant
+  - weaviate
+  - embeddings
+home: https://github.com/abhisheksawant52/vector-database-platform
+sources:
+  - https://github.com/abhisheksawant52/vector-database-platform
+maintainers:
+  - name: Abhishek Sawant

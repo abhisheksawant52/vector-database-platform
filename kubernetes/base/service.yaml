@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: vector-platform-qdrant
+  labels:
+    app.kubernetes.io/name: vector-database-platform
+    app.kubernetes.io/component: store
+spec:
+  type: ClusterIP
+  ports:
+    - name: store
+      port: 6333
+      targetPort: store
+  selector:
+    app.kubernetes.io/name: vector-database-platform
+    app.kubernetes.io/component: store
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vector-platform-api
+  labels:
+    app.kubernetes.io/name: vector-database-platform
+    app.kubernetes.io/component: api
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: vector-database-platform
+    app.kubernetes.io/component: api

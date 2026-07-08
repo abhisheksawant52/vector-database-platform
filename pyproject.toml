@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vector-database-platform"
+version = "0.1.0"
+description = "Unified Python client plus Helm/Terraform to deploy and operate pgvector, Qdrant, and Weaviate"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Abhishek Sawant" }]
+keywords = ["vector-database", "pgvector", "qdrant", "weaviate", "embeddings", "helm", "terraform"]
+dependencies = [
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "click>=8.1",
+]
+
+[project.optional-dependencies]
+pgvector = ["psycopg[binary]>=3.1"]
+qdrant = ["qdrant-client>=1.9"]
+weaviate = ["weaviate-client>=4.6"]
+api = ["fastapi>=0.110", "uvicorn[standard]>=0.29"]
+dev = ["pytest>=8.0", "ruff>=0.5", "black>=24.0", "pre-commit>=3.7"]
+
+[project.scripts]
+vector-platform = "vector_platform.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/abhisheksawant52/vector-database-platform"
+Issues = "https://github.com/abhisheksawant52/vector-database-platform/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

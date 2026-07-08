@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vector-platform-config
+  labels:
+    app.kubernetes.io/part-of: vector-database-platform
+data:
+  VECTOR_BACKEND: "qdrant"
+  QDRANT_URL: "http://vector-platform-qdrant:6333"
+  DEFAULT_DIMENSION: "1536"
+  LOG_LEVEL: "INFO"

@@ -1,0 +1,105 @@
+# Default values for the vector-database-platform chart.
+# The chart deploys ONE of the supported vector stores (selected by `backend`)
+# as a StatefulSet, plus an optional stateless admin/health API Deployment.
+
+# Which vector store to deploy: pgvector | qdrant | weaviate
+backend: qdrant
+
+nameOverride: ""
+fullnameOverride: ""
+
+# ---------------------------------------------------------------------------
+# Vector store (StatefulSet) configuration
+# ---------------------------------------------------------------------------
+store:
+  replicas: 1
+
+  # Per-backend image defaults. The chart picks the block matching `.backend`.
+  images:
+    pgvector:
+      repository: pgvector/pgvector
+      tag: "pg16"
+    qdrant:
+      repository: qdrant/qdrant
+      tag: "v1.9.0"
+    weaviate:
+      repository: semitechnologies/weaviate
+      tag: "1.25.0"
+
+  # Container port exposed by the selected backend.
+  ports:
+    pgvector: 5432
+    qdrant: 6333
+    weaviate: 8080
+
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 4Gi
+
+  persistence:
+    enabled: true
+    size: 20Gi
+    storageClassName: ""
+    accessModes:
+      - ReadWriteOnce
+
+  # Extra environment variables passed to the store container.
+  env: {}
+
+  # Credentials for pgvector; stored in the chart's Secret.
+  auth:
+    # Postgres user/db used when backend=pgvector.
+    postgresUser: postgres
+    postgresDb: vectors
+    # Leave empty to auto-generate is NOT done here; supply via --set or a
+    # pre-created secret. Placeholder only — override in real deployments.
+    postgresPassword: "change-me"
+
+# ---------------------------------------------------------------------------
+# Admin/health API (Deployment) — optional stateless client surface
+# ---------------------------------------------------------------------------
+api:
+  enabled: true
+  replicas: 1
+  image:
+    repository: ghcr.io/abhisheksawant52/vector-database-platform
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  port: 8000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+service:
+  type: ClusterIP
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+# PodDisruptionBudget for the store StatefulSet.
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Restrict traffic to the store to in-namespace pods only.
+networkPolicy:
+  enabled: true
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

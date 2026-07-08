@@ -1,0 +1,14 @@
+Vector Database Platform has been deployed.
+
+Backend selected: {{ .Values.backend }}
+Store service:    {{ include "vdp.storeName" . }} (port {{ include "vdp.storePort" . }})
+{{- if .Values.api.enabled }}
+Admin API:        {{ include "vdp.apiName" . }} (port {{ .Values.api.port }})
+
+Check readiness:
+  kubectl port-forward svc/{{ include "vdp.apiName" . }} {{ .Values.api.port }}:{{ .Values.api.port }}
+  curl http://localhost:{{ .Values.api.port }}/ready
+{{- end }}
+
+Connect to the store from inside the cluster at:
+  {{ include "vdp.storeName" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ include "vdp.storePort" . }}

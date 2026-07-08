@@ -1,0 +1,100 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "vdp.storeName" . }}
+  labels:
+    {{- include "vdp.storeSelectorLabels" . | nindent 4 }}
+    {{- include "vdp.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ include "vdp.storeName" . }}
+  replicas: {{ .Values.store.replicas }}
+  selector:
+    matchLabels:
+      {{- include "vdp.storeSelectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "vdp.storeSelectorLabels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "vdp.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Values.backend }}
+          image: {{ include "vdp.storeImage" . }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: store
+              containerPort: {{ include "vdp.storePort" . }}
+              protocol: TCP
+          {{- if eq .Values.backend "pgvector" }}
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "vdp.storeName" . }}-auth
+                  key: POSTGRES_USER
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "vdp.storeName" . }}-auth
+                  key: POSTGRES_DB
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "vdp.storeName" . }}-auth
+                  key: POSTGRES_PASSWORD
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          {{- else }}
+          env:
+          {{- end }}
+          {{- range $key, $value := .Values.store.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+          {{- end }}
+          readinessProbe:
+            tcpSocket:
+              port: store
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: store
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.store.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: {{ if eq .Values.backend "pgvector" }}/var/lib/postgresql/data{{ else if eq .Values.backend "qdrant" }}/qdrant/storage{{ else }}/var/lib/weaviate{{ end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+  {{- if .Values.store.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          {{- include "vdp.storeSelectorLabels" . | nindent 10 }}
+      spec:
+        accessModes:
+          {{- toYaml .Values.store.persistence.accessModes | nindent 10 }}
+        {{- if .Values.store.persistence.storageClassName }}
+        storageClassName: {{ .Values.store.persistence.storageClassName | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.store.persistence.size | quote }}
+  {{- end }}
